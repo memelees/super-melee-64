@@ -176,6 +176,17 @@ static struct Controller first={99,99},third={99,99},*gPlayer1Controller=&first,
 
 INPUT_TEST = r'''
 int main(void) {
+    int left=0,right=0;
+    assert(!smb_select_trigger_pressed(&left,4095));
+    assert(smb_select_trigger_pressed(&left,4096));
+    assert(!smb_select_trigger_pressed(&left,9000));
+    assert(!smb_select_trigger_pressed(&left,32767));
+    assert(smb_select_trigger_pressed(&right,32767));
+    assert(!smb_select_trigger_pressed(&left,2049));
+    assert(!smb_select_trigger_pressed(&left,5000));
+    assert(!smb_select_trigger_pressed(&left,2048));
+    assert(smb_select_trigger_pressed(&left,16001));
+    assert(!smb_select_trigger_pressed(&right,32767));
     /* The picker owns its SDL event loop. Its F8 keydown never reaches the
      * normal host callback; closing the picker must sample the physical key. */
     physical_keys[SDL_SCANCODE_F8]=1;host_keys[SDL_SCANCODE_F8]=0;
@@ -220,7 +231,9 @@ def main():
     ready = bridge[bridge.index("static int smb_round_controls_ready(void)"):bridge.index("unsigned smb_host_keyboard_buttons(void);")]
     key = bridge[bridge.index("void smb_host_key(int code,int down)"):bridge.index("void smb_host_controller_look(")]
     close = bridge[bridge.index("void smb_host_change_menu_closed(void)"):bridge.index("int smb_host_change_character(")]
-    input_source = INPUT_PREFIX + ready + key + close + INPUT_TEST
+    selector = (HERE / "sm64_character_select.inc").read_text()
+    trigger = selector[selector.index("static int smb_select_trigger_pressed("):selector.index("static void smb_select_costume(")]
+    input_source = INPUT_PREFIX + ready + key + close + trigger + INPUT_TEST
     with tempfile.TemporaryDirectory(prefix="sm64-round-test-") as folder:
         folder = Path(folder)
         test, binary = folder / "rounds.c", folder / "rounds"

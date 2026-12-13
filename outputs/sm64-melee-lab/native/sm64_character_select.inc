@@ -79,6 +79,13 @@ void smb_host_change_menu_request(void);void smb_host_change_menu_closed(void);
 int smb_host_change_character(unsigned,unsigned,const char*);
 int smb_host_spawn_enemy(unsigned,unsigned,unsigned);
 void smb_gl_menu_begin(void);void smb_gl_menu_end(void);
+/* A partial squeeze must not latch until it has actually fired. */
+static int smb_select_trigger_pressed(int* latched,int value) {
+    if(value<=2048)*latched=0;
+    if(value<4096||*latched)return 0;
+    *latched=1;
+    return 1;
+}
 static void smb_select_costume(int* costume,unsigned count,int direction) {
     if(count)*costume=(*costume+(direction>0?1:(int)count-1))%count;
 }
@@ -184,9 +191,10 @@ static void smb_host_select(SDL_Window* window,int runtime) {
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_DOWN)move=11;
                 if(e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_UP)move=21;
             }
-            if(e.type==SDL_CONTROLLERAXISMOTION&&slot==0) {
+            if(e.type==SDL_CONTROLLERAXISMOTION) {
                 int side=e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?0:e.caxis.axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT?1:-1;
-                if(side>=0){if(e.caxis.value>16000&&!trigger_latch[side])smb_select_costume(&costume,cells[pick[0]].costumes,side?1:-1);trigger_latch[side]=e.caxis.value>8000;}
+                if(side>=0&&smb_select_trigger_pressed(&trigger_latch[side],e.caxis.value)&&slot==0)
+                    smb_select_costume(&costume,cells[pick[0]].costumes,side?1:-1);
             }
             if(route_move) {
                 route=(route+1+route_move+28)%28-1;
